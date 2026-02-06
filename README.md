@@ -1,10 +1,10 @@
 # Multipart File Uploader
 
-A Python script for uploading large files to old catch-all repository (CESNET) datasets using multipart upload with S3-compatible presigned URLs.
+A Python script for uploading large files to old catch-all repository (https://data.narodni-repozitar.cz) datasets using multipart upload with S3-compatible presigned URLs.
 
 ## Description
 
-This tool uploads files to draft datasets on the old catch-all repository (CESNET) by breaking them into parts (default 50 MiB chunks) and uploading them in parallel using S3 multipart upload mechanism. It handles:
+This tool uploads files to draft datasets on the old catch-all repository (https://data.narodni-repozitar.cz) by breaking them into parts (default 50 MiB chunks) and uploading them in parallel using S3 multipart upload mechanism. It handles:
 
 - Multipart upload initialization
 - File chunking and parallel upload with multiple workers
@@ -26,7 +26,7 @@ uv sync
 
 ## Setup
 
-Open your browser, log in to the old catch-all repository (CESNET), and copy the session cookie.
+Open your browser, log in to the old catch-all repository (https://data.narodni-repozitar.cz), and copy the session cookie.
 
 Set the `CATCHALL_COOKIE` environment variable with your session cookie:
 
@@ -42,7 +42,7 @@ uv run main.py [OPTIONS] DRAFT_URL FILE_PATH
 
 ### Arguments
 
-- `DRAFT_URL`: The URL of the draft dataset (e.g., `https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50`)
+- `DRAFT_URL`: The URL of the draft dataset (e.g., `https://data.narodni-repozitar.cz/cesnet/datasets/draft/a6e51-b3y50`)
 - `FILE_PATH`: Path to the file you want to upload (can be absolute or relative)
 
 ### Options
@@ -57,25 +57,25 @@ uv run main.py [OPTIONS] DRAFT_URL FILE_PATH
 Basic upload:
 
 ```bash
-uv run main.py https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/"e2e-test-results (7).zip"
+uv run main.py https://data.narodni-repozitar.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/"e2e-test-results (7).zip"
 ```
 
 Upload with custom part size and more workers:
 
 ```bash
-uv run main.py --part-size 100 --workers 8 https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
+uv run main.py --part-size 100 --workers 8 https://data.narodni-repozitar.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
 ```
 
 Continue a previously interrupted upload:
 
 ```bash
-uv run main.py --continue-upload https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
+uv run main.py --continue-upload https://data.narodni-repozitar.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
 ```
 
 Restart an upload from scratch:
 
 ```bash
-uv run main.py --restart-upload https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
+uv run main.py --restart-upload https://data.narodni-repozitar.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
 ```
 
 ## How It Works
