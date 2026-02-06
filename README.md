@@ -1,35 +1,35 @@
 # Multipart File Uploader
 
-A Python script for uploading large files to old catch-all repository (CESNET) 
-datasets using multipart upload with S3-compatible presigned URLs.
+A Python script for uploading large files to old catch-all repository (CESNET) datasets using multipart upload with S3-compatible presigned URLs.
 
 ## Description
 
-This tool uploads files to draft datasets on the old catch-all repository (CESNET) 
-by breaking them into parts (50 MiB chunks) and uploading them using S3 multipart 
-upload mechanism. It handles:
+This tool uploads files to draft datasets on the old catch-all repository (CESNET) by breaking them into parts (default 50 MiB chunks) and uploading them in parallel using S3 multipart upload mechanism. It handles:
 
 - Multipart upload initialization
-- File chunking and sequential upload
+- File chunking and parallel upload with multiple workers
 - Presigned URL retrieval for each part
+- Upload resumption using a config file
 - Upload completion and finalization
 
 ## Requirements
 
 - Python 3.7+
 - `httpx` library
+- `click` library
 
 Install dependencies:
+
 ```bash
 uv sync
 ```
 
 ## Setup
 
-Open your browser, log in to the old catch-all repository (CESNET), 
-and copy the session cookie.
+Open your browser, log in to the old catch-all repository (CESNET), and copy the session cookie.
 
 Set the `CATCHALL_COOKIE` environment variable with your session cookie:
+
 ```bash
 export CATCHALL_COOKIE="your-session-cookie-here"
 ```
@@ -37,31 +37,63 @@ export CATCHALL_COOKIE="your-session-cookie-here"
 ## Usage
 
 ```bash
-python main.py <draft_url> <file_path>
+python main.py [OPTIONS] DRAFT_URL FILE_PATH
 ```
 
 ### Arguments
 
-- `draft_url`: The URL of the draft dataset (e.g., `https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50`)
-- `file_path`: Path to the file you want to upload (can be absolute or relative)
+- `DRAFT_URL`: The URL of the draft dataset (e.g., `https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50`)
+- `FILE_PATH`: Path to the file you want to upload (can be absolute or relative)
 
-### Example
+### Options
 
+- `--continue-upload`: Continue an existing upload using the config file (in case previous upload was interrupted)
+- `--restart-upload`: Restart the upload by removing the existing config file
+- `--part-size INTEGER`: Size of each part in MB (default: 50)
+- `--workers INTEGER`: Number of parallel workers for uploading (default: 4)
+
+### Examples
+
+Basic upload:
 ```bash
 python main.py https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/"e2e-test-results (7).zip"
+```
+
+Upload with custom part size and more workers:
+```bash
+python main.py --part-size 100 --workers 8 https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
+```
+
+Continue a previously interrupted upload:
+```bash
+python main.py --continue-upload https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
+```
+
+Restart an upload from scratch:
+```bash
+python main.py --restart-upload https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
 ```
 
 ## How It Works
 
 1. **Initialization**: Sends a POST request to initialize the multipart upload with file metadata (name, size, MIME type)
-2. **Part Upload**: Splits the file into 50 MiB chunks and for each part:
-   - Requests a presigned URL from the server
-   - Reads the chunk from the file
+2. **Part Upload**: Splits the file into chunks and uploads them in parallel using multiple worker processes:
+   - Each worker requests a presigned URL from the server
+   - Reads its assigned chunk from the file
    - Uploads the chunk using the presigned URL
-   - Collects the ETag from the response
+   - Stores the ETag in the config file
 3. **Completion**: Sends a POST request with all part ETags to finalize the upload
 
 ## Configuration
 
-- **Part Size**: Currently set to 50 MiB (`5 * 10 * 1024 * 1024` bytes)
+- **Config File**: The upload state is stored in `upload_config.json`, allowing uploads to be resumed
+- **Part Size**: Configurable via `--part-size` option (default: 50 MiB)
+- **Workers**: Configurable via `--workers` option (default: 4 parallel processes)
 - **MIME Type**: Automatically detected based on file extension
+
+## Upload Resumption
+
+The tool automatically saves upload progress to `upload_config.json`. If the upload is interrupted:
+- Use `--continue-upload` to resume from where it left off
+- Use `--restart-upload` to start over from the beginning
+- The config file prevents accidental overwrites of in-progress uploads
