@@ -37,7 +37,7 @@ export CATCHALL_COOKIE="your-session-cookie-here"
 ## Usage
 
 ```bash
-python main.py [OPTIONS] DRAFT_URL FILE_PATH
+uv run main.py [OPTIONS] DRAFT_URL FILE_PATH
 ```
 
 ### Arguments
@@ -55,23 +55,27 @@ python main.py [OPTIONS] DRAFT_URL FILE_PATH
 ### Examples
 
 Basic upload:
+
 ```bash
-python main.py https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/"e2e-test-results (7).zip"
+uv run main.py https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/"e2e-test-results (7).zip"
 ```
 
 Upload with custom part size and more workers:
+
 ```bash
-python main.py --part-size 100 --workers 8 https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
+uv run main.py --part-size 100 --workers 8 https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
 ```
 
 Continue a previously interrupted upload:
+
 ```bash
-python main.py --continue-upload https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
+uv run main.py --continue-upload https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
 ```
 
 Restart an upload from scratch:
+
 ```bash
-python main.py --restart-upload https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
+uv run main.py --restart-upload https://nr-test.cesnet.cz/cesnet/datasets/draft/a6e51-b3y50 ~/Downloads/large-file.zip
 ```
 
 ## How It Works
