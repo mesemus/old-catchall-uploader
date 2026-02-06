@@ -1,4 +1,5 @@
 import fcntl
+import hashlib
 import json
 import mimetypes
 import os
@@ -50,15 +51,41 @@ class Config:
             self.file.close()
 
 
-def read_exactly(file_obj: Any, num_bytes: int) -> bytes:
-    """Read exactly num_bytes from file_obj, raising an error if not enough data is available."""
-    data = bytearray()
-    while len(data) < num_bytes:
-        chunk = file_obj.read(num_bytes - len(data))
+class FilePartStreamer:
+    def __init__(
+        self, path: str, offset: int, part_size: int, chunk_size: int = 1024 * 1024
+    ):
+        self.path = path
+        self.offset = offset
+        self.part_size = part_size
+        self.chunk_size = chunk_size
+
+        self._md5 = hashlib.md5()
+        self._bytes_left = part_size
+        self._file = open(path, "rb")
+        self._file.seek(offset)
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self._bytes_left <= 0:
+            self._file.close()
+            raise StopIteration
+
+        chunk = self._file.read(min(self.chunk_size, self._bytes_left))
+
         if not chunk:
-            raise EOFError("Unexpected end of file")
-        data.extend(chunk)
-    return bytes(data)
+            self._file.close()
+            raise StopIteration
+
+        self._md5.update(chunk)
+        self._bytes_left -= len(chunk)
+        return chunk
+
+    @property
+    def md5(self):
+        return self._md5.hexdigest()
 
 
 def initialize_upload(
@@ -182,15 +209,21 @@ def upload_part(config_file: str):
         presigned_url, cookies=cookies, headers={"Accept": "application/json"}
     ).json()
     put_url = resp["presignedUrls"][str(part_number)]
-    with open(file_path, "rb") as f:
-        f.seek(part_offset)
-        data = read_exactly(f, part_size)
-        assert len(data) == part_size, "Read incorrect number of bytes"
-        resp = httpx.put(put_url, data=data, timeout=3600)
-        assert (
-            resp.status_code == 200
-        ), f"Failed to upload part {part_number}: {resp.text}"
-        etag = resp.headers["ETag"]
+    streamer = FilePartStreamer(path=file_path, offset=part_offset, part_size=part_size)
+    resp = httpx.put(
+        put_url,
+        content=streamer,
+        timeout=3600,
+        headers={"Content-Length": str(part_size)},
+    )
+    assert resp.status_code == 200, f"Failed to upload part {part_number}: {resp.text}"
+    etag = resp.headers["ETag"]
+
+    # check the etag is correct by comparing with the md5 of the part
+    if etag.strip('"') != streamer.md5:
+        raise ValueError(
+            f"ETag mismatch for part {part_number}: expected {streamer.md5}, got {etag}"
+        )
 
     with Config(config_file) as config:
         for p in config["parts"]:
